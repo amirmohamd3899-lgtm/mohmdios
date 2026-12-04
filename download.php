@@ -1,1 +1,0 @@
-<?php require __DIR__.'/lib.php'; $m=meta(); $n=$m['file']??''; $p=__DIR__.'/uploads/'.$n; if(!$n||!is_file($p)){http_response_code(404);exit('هنوز فایلی منتشر نشده است.');} header('Content-Type: application/octet-stream'); header('Content-Disposition: attachment; filename="Amir-iOS.mcaddon"'); header('Content-Length: '.filesize($p)); readfile($p);
