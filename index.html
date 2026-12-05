@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amir iOS | دانلود مود ماینکرفت</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">🌊 Amir iOS</div>
+  <nav>
+    <button data-open="m-desc">توضیحات</button>
+    <button data-open="m-install">آموزش نصب مود</button>
+    <button data-open="m-update">آموزش نصب مود جدید</button>
+    <button data-open="m-admin" class="admin-btn">مدیریت</button>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Amir iOS</h1>
+    <p>گوشی هوشمند داخل ماینکرفت بدروک</p>
+    <div class="ver-card">
+      <div>آخرین نسخه منتشرشده</div>
+      <strong id="ver">...</strong>
+      <small id="ver-status"></small>
+    </div>
+  </section>
+</main>
+
+<footer class="bottom">
+  <button id="dl" class="dl">⬇ دانلود مود (.mcaddon)</button>
+  <p id="dl-msg" class="msg"></p>
+  <small>دانلود برای همه آزاد است و نیاز به ورود ندارد.</small>
+</footer>
+
+<!-- توضیحات -->
+<div class="modal" id="m-desc"><div class="box">
+  <button class="x" data-close>✕</button>
+  <h2>توضیحات</h2>
+  <p>Amir iOS یک افزونه (Add-on) برای Minecraft Bedrock است که یک آیتم گوشی با رابط فارسی به بازی اضافه می‌کند.</p>
+  <h3>تغییرات آخرین نسخه</h3>
+  <p id="notes" class="pre">—</p>
+  <button class="sec" data-close>بستن و بازگشت</button>
+</div></div>
+
+<!-- آموزش نصب -->
+<div class="modal" id="m-install"><div class="box">
+  <button class="x" data-close>✕</button>
+  <h2>آموزش نصب مود</h2>
+  <ol class="steps">
+    <li>روی دکمه دانلود مود بزنید.</li>
+    <li>پس از دریافت فایل، فایل با پسوند <b dir="ltr">.mcaddon</b> را باز کنید.</li>
+    <li>گزینه <b>Minecraft</b> را انتخاب کنید.</li>
+    <li>صبر کنید تا مود داخل ماینکرفت وارد شود.</li>
+    <li>وارد تنظیمات دنیای موردنظر شوید.</li>
+    <li>در بخش <b>Resource Packs</b> و <b>Behavior Packs</b> مود Amir iOS را فعال کنید.</li>
+    <li>وارد دنیا شوید و از مود استفاده کنید.</li>
+  </ol>
+  <button class="sec" data-close>بستن</button>
+</div></div>
+
+<!-- آموزش نصب جدید -->
+<div class="modal" id="m-update"><div class="box">
+  <button class="x" data-close>✕</button>
+  <h2>آموزش نصب مود جدید</h2>
+  <div class="warn">⚠️ هشدار: قبل از حذف نسخه قبلی، از دنیاهای مهم خود حتماً نسخه پشتیبان تهیه کنید.<br>برای نصب نسخه جدید باید ابتدا نسخه قبلی Amir iOS حذف شود.</div>
+  <ol class="steps">
+    <li>وارد تنظیمات Minecraft شوید.</li>
+    <li>به بخش <b>Storage</b> یا مدیریت بسته‌ها بروید.</li>
+    <li>نسخه قبلی Amir iOS را از <b>Resource Packs</b> و <b>Behavior Packs</b> حذف کنید.</li>
+    <li>فایل نسخه جدید را از سایت دانلود کنید.</li>
+    <li>فایل جدید را باز کنید تا وارد Minecraft شود.</li>
+    <li>بسته‌های جدید را در تنظیمات دنیا فعال کنید.</li>
+  </ol>
+  <button class="sec" data-close>بستن</button>
+</div></div>
+
+<!-- راهنمای باز کردن بعد از دانلود -->
+<div class="modal" id="m-after"><div class="box">
+  <button class="x" data-close>✕</button>
+  <h2>دانلود شروع شد</h2>
+  <p>اگر Minecraft خودکار باز نشد:</p>
+  <ol class="steps">
+    <li>از نوار اعلان گوشی یا پوشه Downloads، فایل <b dir="ltr">.mcaddon</b> را لمس کنید.</li>
+    <li>اگر پرسید با چه برنامه‌ای باز شود، <b>Minecraft</b> را انتخاب کنید.</li>
+    <li>صبر کنید تا پیام موفقیت Import نمایش داده شود.</li>
+  </ol>
+  <p class="small">اگر نسخه قبلی نصب است، «آموزش نصب مود جدید» را ببینید.</p>
+  <button class="sec" data-close>بستن</button>
+</div></div>
+
+<!-- مدیریت -->
+<div class="modal" id="m-admin"><div class="box wide">
+  <button class="x" data-close>✕</button>
+  <h2>پنل مدیریت</h2>
+  <p id="admin-off" class="warn" hidden>پنل مدیریت هنوز تنظیم نشده است. فایل config.js را طبق README پر کنید. (دانلود عمومی بدون این تنظیمات کار می‌کند.)</p>
+  <form id="login" hidden autocomplete="on">
+    <label>ایمیل مدیر<input type="email" id="em" dir="ltr" required autocomplete="username"></label>
+    <label>رمز عبور<input type="password" id="pw" dir="ltr" required autocomplete="current-password"></label>
+    <button class="dl small-btn" type="submit">ورود</button>
+  </form>
+  <div id="panel" hidden>
+    <h3>انتشار نسخه جدید</h3>
+    <form id="pub">
+      <label>شماره نسخه<input id="pv" placeholder="مثلاً 2.1" dir="ltr" required></label>
+      <label>توضیحات / تغییرات<textarea id="pn" rows="4"></textarea></label>
+      <label>فایل mcaddon<input type="file" id="pf" accept=".mcaddon,.zip" required></label>
+      <button class="dl small-btn" type="submit">آپلود و انتشار</button>
+    </form>
+    <h3>نسخه‌ها</h3>
+    <div id="list"></div>
+    <button class="sec" id="logout">خروج</button>
+  </div>
+  <p id="admin-msg" class="msg"></p>
+</div></div>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
