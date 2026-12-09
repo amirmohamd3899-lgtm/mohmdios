@@ -11,7 +11,7 @@
 #video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px}
 #hint{position:fixed;bottom:22px;left:0;right:0;text-align:center;color:#cbd5e1;font-size:13px;padding:0 15px}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" defer></script>
+
 </head>
 <body>
 <button id="start">فعال‌کردن دوربین</button>
@@ -32,21 +32,56 @@ function onResults(results){const hand=results.multiHandLandmarks&&results.multi
  const y=Math.max(8,Math.min(innerHeight-8,tip.y*innerHeight));
  lastX+=(x-lastX)*.55;lastY+=(y-lastY)*.55;cursor.style.left=lastX+'px';cursor.style.top=lastY+'px';
 }
+function loadHandsLibrary(){
+ return new Promise((resolve,reject)=>{
+  if(typeof Hands!=='undefined'){resolve();return}
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js';
+  script.onload=()=>typeof Hands!=='undefined'?resolve():reject(new Error('library'));
+  script.onerror=()=>reject(new Error('library'));
+  document.head.appendChild(script);
+  setTimeout(()=>{if(typeof Hands==='undefined')reject(new Error('timeout'))},20000);
+ });
+}
 async function boot(){
- startBtn.disabled=true;startBtn.textContent='در حال روشن شدن...';
+ startBtn.disabled=true;startBtn.textContent='در حال آماده‌سازی...';
+ statusEl.textContent='در حال بارگذاری ابزار تشخیص...';
  try{
-  // Ask for camera access immediately while the detector library is already loading.
-  const cameraPromise=navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:24,max:24}},audio:false});
-  if(typeof Hands==='undefined') throw new Error('library');
-  hands=new Hands({locateFile:(file)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error('https');
+  // Load the recognition library and request camera permission at the same time.
+  const libPromise=loadHandsLibrary();
+  const cameraPromise=navigator.mediaDevices.getUserMedia({
+   audio:false,
+   video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:20,max:24}}
+  });
+  await libPromise;
+  statusEl.textContent='در حال اتصال به دوربین...';
+  stream=await cameraPromise;
+  video.srcObject=stream;
+  await video.play();
+  statusEl.textContent='در حال آماده‌سازی تشخیص انگشت...';
+  hands=new Hands({locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`});
   hands.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:.5,minTrackingConfidence:.5});
   hands.onResults(onResults);
-  stream=await cameraPromise;video.srcObject=stream;await video.play();
-  await hands.initialize();ready=true;running=true;startBtn.textContent='دوربین فعال است';startBtn.style.background='#16834a';
+  await Promise.race([
+   hands.initialize(),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('model-timeout')),25000))
+  ]);
+  ready=true;running=true;
+  startBtn.textContent='دوربین فعال است';
+  startBtn.style.background='#16834a';
+  statusEl.textContent='انگشت یافت نشد';
   requestAnimationFrame(loop);
- }catch(e){status(false);startBtn.disabled=false;startBtn.textContent='تلاش دوباره';alert(e.name==='NotAllowedError'?'اجازه دوربین داده نشده است. از تنظیمات سایت، دسترسی دوربین را فعال کن.':'بارگذاری دوربین یا ابزار تشخیص دست ناموفق بود. اینترنت و اتصال امن HTTPS را بررسی کن.');}
+ }catch(e){
+  running=false;ready=false;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  startBtn.disabled=false;startBtn.textContent='تلاش دوباره';
+  if(e.name==='NotAllowedError') statusEl.textContent='اجازه دوربین داده نشده';
+  else if(e.message==='https') statusEl.textContent='سایت باید با HTTPS باز شود';
+  else if(e.message==='model-timeout'||e.message==='timeout') statusEl.textContent='بارگذاری طول کشید؛ اینترنت را بررسی کن و دوباره بزن';
+  else statusEl.textContent='آماده‌سازی ناموفق؛ دوباره تلاش کن';
+ }
 }
-async function loop(now){if(!running||!ready)return; if(now-lastProcess>45&&video.readyState>=2){lastProcess=now;try{await hands.send({image:video});}catch(e){}}requestAnimationFrame(loop)}
 startBtn.addEventListener('click',boot);
 </script>
 </body></html>
