@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>موس با انگشت اشاره</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Tahoma,Arial,sans-serif;background:radial-gradient(circle at center,#17395f,#071321 75%);color:#fff}
+#video{display:none}
+#cursor{
+ position:fixed;left:50%;top:50%;width:24px;height:32px;
+ transform:translate(-2px,-2px);pointer-events:none;z-index:5;
+ filter:drop-shadow(1px 2px 2px #000b);
+}
+#cursor svg{display:block;width:24px;height:32px}
+#status{
+ position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:8;
+ padding:8px 13px;border-radius:20px;background:#182b3feF;border:1px solid #45627c;
+ font-size:12px;white-space:nowrap;max-width:92vw;text-align:center
+}
+#status.found{background:#075b42;border-color:#24d69b}
+#status.lost{background:#71312d;border-color:#ff8b7f}
+#panel{
+ position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:min(88%,320px);padding:14px;text-align:center;border-radius:14px;
+ background:#071727f2;border:1px solid #3c83ad;box-shadow:0 10px 35px #0008
+}
+h2{font-size:17px;margin:0 0 8px}
+p{font-size:12px;line-height:1.8;color:#d0e0ed;margin:0 0 11px}
+button{border:0;border-radius:8px;padding:6px 10px;background:#10a9e8;color:white;font-size:11px;font-weight:bold}
+#startBtn:disabled{opacity:.6}
+#help{position:fixed;right:10px;bottom:10px;z-index:11;display:none;padding:6px 9px;font-size:11px}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted></video>
+<div id="cursor" aria-label="نشانگر موس">
+<svg viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <path d="M3 2 L3 26 L9 20 L14 30 L19 27 L14 17 L23 16 Z"
+       fill="#ffffff" stroke="#111827" stroke-width="1.7"
+       stroke-linejoin="round"/>
+</svg>
+</div>
+<div id="status" class="lost">انگشت یافت نشد</div>
+
+<section id="panel">
+ <h2>موس با انگشت اشاره</h2>
+ <p>دوربین فقط برای تشخیص انگشت استفاده می‌شود و تصویر صورت یا بدن نمایش داده نمی‌شود. انگشت اشاره را باز نگه دار و حرکت بده.</p>
+ <button id="startBtn">فعال‌کردن دوربین</button>
+ <div id="startMessage" style="font-size:11px;color:#9de6ff;margin-top:8px"></div>
+</section>
+<button id="help">راهنما</button>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script>
+const video=document.getElementById('video');
+const cursor=document.getElementById('cursor');
+const statusBox=document.getElementById('status');
+const panel=document.getElementById('panel');
+const startBtn=document.getElementById('startBtn');
+const startMessage=document.getElementById('startMessage');
+const help=document.getElementById('help');
+
+let smoothX=innerWidth/2, smoothY=innerHeight/2;
+let hasBeenStarted=false;
+
+function setStatus(found){
+ statusBox.textContent=found?'انگشت شناسایی شد':'انگشت یافت نشد';
+ statusBox.className=found?'found':'lost';
+}
+function distance(a,b){
+ return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+}
+function clamp(value,min,max){return Math.max(min,Math.min(max,value));}
+
+const hands=new Hands({
+ locateFile:file=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+});
+hands.setOptions({
+ maxNumHands:1,
+ modelComplexity:1,
+ minDetectionConfidence:0.7,
+ minTrackingConfidence:0.65
+});
+
+hands.onResults(results=>{
+ const list=results.multiHandLandmarks;
+ if(!list||!list.length){setStatus(false);return;}
+
+ const hand=list[0];
+ const wrist=hand[0], indexMcp=hand[5], indexPip=hand[6], indexTip=hand[8];
+
+ // فقط وقتی انگشت اشاره باز باشد آن را دنبال کن؛ جمع شدن انگشت یعنی «یافت نشد».
+ const indexIsOpen=distance(indexTip,wrist)>distance(indexPip,wrist)+0.035;
+ if(!indexIsOpen){setStatus(false);return;}
+
+ setStatus(true);
+
+ // آینه‌ای کردن مختصات دوربین جلو تا حرکت نشانگر با حرکت واقعی انگشت هم‌جهت باشد.
+ // مختصات محدود می‌شود تا نشانگر هیچ‌وقت از محدوده صفحه بیرون نرود.
+ const targetX=clamp((1-indexTip.x)*innerWidth,8,innerWidth-8);
+ const targetY=clamp(indexTip.y*innerHeight,8,innerHeight-8);
+
+ smoothX+=(targetX-smoothX)*0.45;
+ smoothY+=(targetY-smoothY)*0.45;
+ cursor.style.left=smoothX+'px';
+ cursor.style.top=smoothY+'px';
+});
+
+startBtn.addEventListener('click',async()=>{
+ startBtn.disabled=true;
+ startMessage.textContent='در حال فعال‌سازی دوربین...';
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+   throw new Error('سایت باید با HTTPS باز شود.');
+  const camera=new Camera(video,{
+   onFrame:async()=>{await hands.send({image:video});},
+   width:640,height:480,facingMode:'user'
+  });
+  await camera.start();
+  hasBeenStarted=true;
+  panel.style.display='none';
+  help.style.display='block';
+  setStatus(false);
+ }catch(error){
+  startMessage.textContent='خطا: '+(error.message||'دوربین فعال نشد');
+  startBtn.disabled=false;
+ }
+});
+
+help.addEventListener('click',()=>{
+ panel.style.display=panel.style.display==='none'?'block':'none';
+});
+window.addEventListener('resize',()=>{
+ smoothX=clamp(smoothX,8,innerWidth-8);
+ smoothY=clamp(smoothY,8,innerHeight-8);
+});
+</script>
+</body>
+</html>
